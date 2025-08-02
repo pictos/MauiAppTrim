@@ -1,0 +1,61 @@
+﻿using Microsoft.CodeAnalysis;
+using System;
+using System.Collections.Generic;
+using System.Text;
+
+namespace TrimSG;
+
+static class Helpers
+{
+	public static IEnumerable<INamedTypeSymbol> GetNamedTypeSymbols(this INamespaceSymbol namespaceSymbol)
+	{
+		var stack = new Stack<INamespaceSymbol>();
+		stack.Push(namespaceSymbol);
+
+		while (stack.Count > 0)
+		{
+			var namespaceSymbolFromStack = stack.Pop();
+
+			foreach (var member in namespaceSymbolFromStack.GetMembers())
+			{
+				if (member is INamespaceSymbol memberAsNamespace)
+				{
+					stack.Push(memberAsNamespace);
+				}
+				else if (member is INamedTypeSymbol memberAsNamedTypeSymbol)
+				{
+					yield return memberAsNamedTypeSymbol;
+				}
+			}
+		}
+	}
+
+
+	public static bool IsFromType(this INamedTypeSymbol? child, INamedTypeSymbol parent)
+	{
+		if (child is null)
+			return false;
+
+		_ = parent ?? throw new NullReferenceException("Parent can't be null");
+
+		var current = child;
+
+		while (current is not null)
+		{
+			if (SymbolEqualityComparer.Default.Equals(current, parent))
+				return true;
+
+			current = current.BaseType;
+		}
+
+		return false;
+	}
+
+	public static void AddRange<T>(this HashSet<T> hash, IEnumerable<T> collection)
+	{
+		foreach( var item in collection)
+		{
+			hash.Add(item);
+		}
+	}
+}

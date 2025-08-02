@@ -1,0 +1,6 @@
+<Solution>
+  <Project Path="MauiAppTrim/MauiAppTrim.csproj">
+    <Deploy Solution="Debug|*" />
+  </Project>
+  <Project Path="TrimSG/TrimSG.csproj" />
+</Solution>
