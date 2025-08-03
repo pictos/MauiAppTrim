@@ -65,8 +65,17 @@
 	</ItemGroup>
 
 	<ItemGroup>
-		<ProjectReference Include="..\TrimSG\TrimSG.csproj" OutputItemType="Analyzer" 
-						  ReferenceOutputAssembly="false" />
+		<ProjectReference Include="..\TrimSG\TrimSG.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<CompilerVisibleProperty Include="MauiXaml"/>
+	</ItemGroup>
+
+	<ItemGroup>
+	  <MauiXaml Update="NewPage1.xaml">
+	    <Generator>MSBuild:Compile</Generator>
+	  </MauiXaml>
 	</ItemGroup>
 
 </Project>
