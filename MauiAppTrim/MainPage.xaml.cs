@@ -22,7 +22,7 @@ public partial class MainPage : ContentPage
 	}
 }
 
-class Lbl : Label
+class MyWebView : WebView
 {
 
 }
