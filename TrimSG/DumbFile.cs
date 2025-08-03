@@ -42,4 +42,14 @@ static class Constants
 			{ "Microsoft.Maui.Controls.ContentPage", "Microsoft.Maui.Handlers.PageHandler" },
             // Add more as needed from the reference
         };
+
+	public static HashSet<string> controls = GetControlsFromDic();
+
+
+	static HashSet<string> GetControlsFromDic()
+	{
+		var values = ControlToHandler.Keys;
+
+		return new(values);
+	}
 }

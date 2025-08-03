@@ -6,6 +6,9 @@ using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Diagnostics;
 using System.Linq;
+using System.Net.Http.Headers;
+using System.Net.Mime;
+using System.Runtime.InteropServices.ComTypes;
 using System.Text;
 using System.Threading;
 
@@ -47,6 +50,15 @@ public class TrimmableSG : IIncrementalGenerator
 
 		//var mauiTypes = context.CompilationProvider.Select(ProcessMauiTypes);
 
+		var xamlProvider = context.AdditionalTextsProvider
+			.Where(static file => file.Path.EndsWith(".xaml", StringComparison.InvariantCultureIgnoreCase))
+			.Select(static (file, token) =>
+			{
+				var content = file.GetText(token)?.ToString();
+				return (file.Path, content);
+			})
+			.SelectMany(ProcessXamlFiles);
+
 		var userGeneratedClassesProvider = context.SyntaxProvider.CreateSyntaxProvider
 			(
 				static (syntaxNode, _) => syntaxNode is ClassDeclarationSyntax { BaseList: not null },
@@ -54,9 +66,42 @@ public class TrimmableSG : IIncrementalGenerator
 			)
 			.Where(x => x != default)
 			.Collect()
-			.Select(static (x, _) => Deduplicate(x));
+			.Combine(xamlProvider.Collect())
+			.Select(static (l, c) => Deduplicate(l.Left, l.Right));
 
 		context.RegisterSourceOutput(userGeneratedClassesProvider, Execute);
+
+
+	}
+
+
+	static ImmutableArray<MauiType> ProcessXamlFiles((string Path, string? content) tuple, CancellationToken token)
+	{
+		if (string.IsNullOrWhiteSpace(tuple.content))
+			return [];
+
+
+		var foundControls = new HashSet<MauiType>();
+
+		// Regex to match element names: <ElementName ... or <prefix:ElementName ...
+		var regex = new System.Text.RegularExpressions.Regex(@"<\s*(?:[a-zA-Z0-9_]+:)?([a-zA-Z0-9_]+)", System.Text.RegularExpressions.RegexOptions.Compiled);
+		var matches = regex.Matches(tuple.content);
+
+		foreach (System.Text.RegularExpressions.Match match in matches)
+		{
+			var elementName = match.Groups[1].Value;
+
+			foreach (var control in Constants.controls)
+			{
+				if (control.Contains(elementName))
+				{
+					foundControls.Add(new(control, string.Empty, string.Empty));
+					break;
+				}
+			}
+		}
+
+		return [.. foundControls];
 	}
 
 	static void Execute(SourceProductionContext context, ImmutableArray<MauiType> array)
@@ -128,12 +173,23 @@ public class TrimmableSG : IIncrementalGenerator
 		context.AddSource($"{mauiType.ClassName}.g.cs", source);
 	}
 
-	static ImmutableArray<MauiType> Deduplicate(ImmutableArray<MauiType> collectedValues)
+	static ImmutableArray<MauiType> Deduplicate(ImmutableArray<MauiType> left, ImmutableArray<MauiType> right)
 	{
 		var hash = new HashSet<MauiType>();
 
-		foreach (var value in collectedValues)
+		foreach (var value in left)
 		{
+			if (value == default)
+			{
+				continue;
+			}
+
+			hash.Add(value);
+		}
+
+		foreach (var value in right)
+		{
+
 			if (value == default)
 			{
 				continue;

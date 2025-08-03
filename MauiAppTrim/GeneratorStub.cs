@@ -9,6 +9,8 @@ namespace Microsoft.Maui.Controls;
 public static partial class Registrar
 {
 	public static partial void MauiControlsHandlersRegistrar(this global::Microsoft.Maui.Hosting.IMauiHandlersCollection handlersCollection);
+
+	public static void B() { }
 }
 
 //static partial class Registrar
