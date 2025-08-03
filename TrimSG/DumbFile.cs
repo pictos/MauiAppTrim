@@ -1,99 +1,44 @@
-﻿//using Microsoft.CodeAnalysis;
-//using Microsoft.CodeAnalysis.CSharp.Syntax;
-//using System;
-//using System.Collections.Generic;
-//using System.Collections.Immutable;
-//using System.Diagnostics;
-//using System.Text;
-//using System.Threading;
+﻿using System.Collections.Generic;
 
-//namespace TrimSG;
+namespace TrimSG;
 
-//internal class DumbFile
-//{
-//	public void Initialize(IncrementalGeneratorInitializationContext context)
-//	{
-//#if DEBUG
-//		Debugger.Launch();
-//#endif
-
-//		// Process MAUI types to get a collection of visual elements
-//		var mauiTypesProvider = context.CompilationProvider
-//			.Select((compilation, ct) => GetMauiVisualElements(compilation, ct));
-
-//		// User class provider filtered by class declaration with base list
-//		var classSyntaxProvider = context.SyntaxProvider.CreateSyntaxProvider(
-//			static (syntaxNode, _) => syntaxNode is ClassDeclarationSyntax { BaseList: not null },
-//			static (context, ct) => context.Node);
-
-//		// Combine the two providers so we can access MAUI types when processing user classes
-//		var combinedProvider = mauiTypesProvider.Combine(classSyntaxProvider.Collect())
-//			.SelectMany((data, ct) => ProcessUserClasses(data.Left, data.Right, ct))
-//			.Where(type => type != default);a
-
-//		// Register for output
-//		context.RegisterSourceOutput(combinedProvider, ExecuteUserClass);
-//	}
-
-//	private static ImmutableArray<INamedTypeSymbol> GetMauiVisualElements(Compilation compilation, CancellationToken ct)
-//	{
-//		// Find MAUI assembly and visual element base type
-//		var visualElementSymbol = compilation.GetTypeByMetadataName(mauiVisualElement);
-//		if (visualElementSymbol == null)
-//			return ImmutableArray<INamedTypeSymbol>.Empty;
-
-//		// Find MAUI Controls assembly
-//		IAssemblySymbol? mauiAssembly = null;
-//		foreach (var assemblySymbol in compilation.SourceModule.ReferencedAssemblySymbols)
-//		{
-//			if (assemblySymbol.Name == mauiControlsAssembly)
-//			{
-//				mauiAssembly = assemblySymbol;
-//				break;
-//			}
-//		}
-
-//		if (mauiAssembly == null)
-//			return ImmutableArray<INamedTypeSymbol>.Empty;
-
-//		// Get MAUI types that derive from VisualElement
-//		return GetMauiTypesThatImplementsVisualElement(mauiAssembly, visualElementSymbol)
-//			.ToImmutableArray();
-//	}
-
-//	private static IEnumerable<MauiType> ProcessUserClasses(
-//		ImmutableArray<INamedTypeSymbol> mauiTypes,
-//		ImmutableArray<SyntaxNode> classSyntaxNodes,
-//		CancellationToken ct)
-//	{
-//		if (mauiTypes.IsEmpty || classSyntaxNodes.IsEmpty)
-//			yield break;
-
-//		// Create lookup for faster checks
-//		var mauiTypesSet = new HashSet<INamedTypeSymbol>(mauiTypes, SymbolEqualityComparer.Default);
-
-//		foreach (var node in classSyntaxNodes)
-//		{
-//			if (node is not ClassDeclarationSyntax classDecl)
-//				continue;
-
-//			// Get the semantic model for this syntax node
-//			var options = new SemanticModelProvider().GetSemanticModel(node.SyntaxTree);
-//			if (options == null)
-//				continue;
-
-//			var classSymbol = options.GetDeclaredSymbol(classDecl);
-//			if (classSymbol == null)
-//				continue;
-
-//			// Check if this class derives from any MAUI type
-//			var mauiParent = classSymbol.IsFromType(mauiTypesSet);
-//			if (mauiParent != null)
-//			{
-//				yield return new MauiType(
-//					mauiParent.Name,
-//					mauiParent.ContainingNamespace.ToDisplayString());
-//			}
-//		}
-//	}
-//}
+static class Connstants
+{
+	public static readonly Dictionary<string, string> ControlToHandler = new()
+		{
+			{ "Microsoft.Maui.Controls.ActivityIndicator", "Microsoft.Maui.Handlers.ActivityIndicatorHandler" },
+			{ "Microsoft.Maui.Controls.Border", "Microsoft.Maui.Handlers.BorderHandler" },
+			{ "Microsoft.Maui.Controls.BoxView", "Microsoft.Maui.Handlers.BoxViewHandler" },
+			{ "Microsoft.Maui.Controls.Button", "Microsoft.Maui.Handlers.ButtonHandler" },
+			{ "Microsoft.Maui.Controls.CarouselView", "Microsoft.Maui.Handlers.CarouselViewHandler" },
+			{ "Microsoft.Maui.Controls.CheckBox", "Microsoft.Maui.Handlers.CheckBoxHandler" },
+			{ "Microsoft.Maui.Controls.CollectionView", "Microsoft.Maui.Handlers.CollectionViewHandler" },
+			{ "Microsoft.Maui.Controls.ContentView", "Microsoft.Maui.Handlers.ContentViewHandler" },
+			{ "Microsoft.Maui.Controls.DatePicker", "Microsoft.Maui.Handlers.DatePickerHandler" },
+			{ "Microsoft.Maui.Controls.Editor", "Microsoft.Maui.Handlers.EditorHandler" },
+			{ "Microsoft.Maui.Controls.Entry", "Microsoft.Maui.Handlers.EntryHandler" },
+			{ "Microsoft.Maui.Controls.Frame", "Microsoft.Maui.Handlers.FrameHandler" },
+			{ "Microsoft.Maui.Controls.Grid", "Microsoft.Maui.Handlers.GridHandler" },
+			{ "Microsoft.Maui.Controls.Image", "Microsoft.Maui.Handlers.ImageHandler" },
+			{ "Microsoft.Maui.Controls.Label", "Microsoft.Maui.Handlers.LabelHandler" },
+			{ "Microsoft.Maui.Controls.ListView", "Microsoft.Maui.Handlers.ListViewHandler" },
+			{ "Microsoft.Maui.Controls.NavigationPage", "Microsoft.Maui.Handlers.NavigationViewHandler" },
+			{ "Microsoft.Maui.Controls.Picker", "Microsoft.Maui.Handlers.PickerHandler" },
+			{ "Microsoft.Maui.Controls.ProgressBar", "Microsoft.Maui.Handlers.ProgressBarHandler" },
+			{ "Microsoft.Maui.Controls.RadioButton", "Microsoft.Maui.Handlers.RadioButtonHandler" },
+			{ "Microsoft.Maui.Controls.ScrollView", "Microsoft.Maui.Handlers.ScrollViewHandler" },
+			{ "Microsoft.Maui.Controls.SearchBar", "Microsoft.Maui.Handlers.SearchBarHandler" },
+			{ "Microsoft.Maui.Controls.Shell", "Microsoft.Maui.Handlers.ShellHandler" },
+			{ "Microsoft.Maui.Controls.Slider", "Microsoft.Maui.Handlers.SliderHandler" },
+			{ "Microsoft.Maui.Controls.StackLayout", "Microsoft.Maui.Handlers.StackLayoutHandler" },
+			{ "Microsoft.Maui.Controls.Stepper", "Microsoft.Maui.Handlers.StepperHandler" },
+			{ "Microsoft.Maui.Controls.Switch", "Microsoft.Maui.Handlers.SwitchHandler" },
+			{ "Microsoft.Maui.Controls.TabbedPage", "Microsoft.Maui.Handlers.TabbedPageHandler" },
+			{ "Microsoft.Maui.Controls.TableView", "Microsoft.Maui.Handlers.TableViewHandler" },
+			{ "Microsoft.Maui.Controls.TimePicker", "Microsoft.Maui.Handlers.TimePickerHandler" },
+			{ "Microsoft.Maui.Controls.ToolbarItem", "Microsoft.Maui.Handlers.ToolbarItemHandler" },
+			{ "Microsoft.Maui.Controls.View", "Microsoft.Maui.Handlers.ViewHandler" },
+			{ "Microsoft.Maui.Controls.WebView", "Microsoft.Maui.Handlers.WebViewHandler" },
+            // Add more as needed from the reference
+        };
+}
