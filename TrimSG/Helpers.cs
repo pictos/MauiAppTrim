@@ -30,6 +30,27 @@ static class Helpers
 		}
 	}
 
+	public static INamedTypeSymbol? IsFromType(this INamedTypeSymbol? child, HashSet<INamedTypeSymbol> visited)
+	{
+		if (child is null)
+			return null;
+
+		var current = child;
+		
+		while (current is not null)
+		{
+			foreach (var visitedType in visited)
+			{
+				if (SymbolEqualityComparer.Default.Equals(current, visitedType))
+					return visitedType;
+			}
+			
+			current = current.BaseType;
+		}
+		
+		return null;
+	}
+
 
 	public static bool IsFromType(this INamedTypeSymbol? child, INamedTypeSymbol parent)
 	{

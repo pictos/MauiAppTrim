@@ -2,6 +2,7 @@
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using System;
 using System.Collections.Generic;
+using System.Collections.Immutable;
 using System.Diagnostics;
 using System.Linq;
 using System.Threading;
@@ -11,7 +12,7 @@ namespace TrimSG;
 [Generator]
 public class TrimmableSG : IIncrementalGenerator
 {
-	static readonly HashSet<INamedTypeSymbol> mauiViews = new(SymbolEqualityComparer.Default);
+	static HashSet<INamedTypeSymbol> mauiViews = new(SymbolEqualityComparer.Default);
 	const string mauiControlsAssembly = "Microsoft.Maui.Controls";
 	const string mauiVisualElement = "Microsoft.Maui.Controls.VisualElement";
 
@@ -23,39 +24,60 @@ public class TrimmableSG : IIncrementalGenerator
 		Debugger.Launch();
 #endif
 
-		if (mauiViews.Count == 0)
-		{
-			mauiCacheObject = null;
-		}
-
-		var mauiTypes = context.CompilationProvider.Select(ProcessMauiTypes);
+		//var mauiTypes = context.CompilationProvider.Select(ProcessMauiTypes);
 
 		var userGeneratedClassesProvider = context.SyntaxProvider.CreateSyntaxProvider
 			(
 			static (syntaxNode, _) => syntaxNode is ClassDeclarationSyntax { BaseList: not null },
 			ProcessClases
-			);
+			)
+			.Collect()
+			.SelectMany(static (x,_) => Deduplicate(x));
 
-		context.RegisterSourceOutput(mauiTypes, Execute);
+		//userGeneratedClassesProvider.Collect()
+		//	.Combine(mauiTypes)
+		//	.SelectMany(static (x, _) => Deduplicate(x.Left));
+
+		//mauiTypes.Combine(userGeneratedClassesProvider.Collect())
+
+		//	.SelectMany(static (x, _) => Deduplicate(x));
+
+
 		context.RegisterSourceOutput(userGeneratedClassesProvider, ExecuteUserClass);
 	}
 
-	private void Execute(SourceProductionContext context, object arg2)
+	private static ImmutableArray<MauiType> Deduplicate((HashSet<INamedTypeSymbol> Left, ImmutableArray<MauiType> Right) x)
 	{
-		var source = "namespace MyType; class Test {}";
-		context.AddSource("teste.g.cs", source);
+		return Deduplicate(x.Right);
 	}
 
-	private void ExecuteUserClass(SourceProductionContext context, object? userClassObj)
+	static void ExecuteUserClass(SourceProductionContext context, MauiType mauiType)
 	{
-		if (userClassObj is INamedTypeSymbol userClass)
 		{
-			var source = $"// Auto-generated for {userClass.Name}\nnamespace {userClass.ContainingNamespace}; class {userClass.Name}_Generated {{}}";
-			context.AddSource($"{userClass.Name}.g.cs", source);
+			var source = $"// Auto-generated for {mauiType.ClassName}\nnamespace {mauiType.Namespace}; class {mauiType.ClassName}_Generated {{}}";
+			context.AddSource($"{mauiType.ClassName}.g.cs", source);
 		}
 	}
 
-	object ProcessMauiTypes(Compilation compilation, CancellationToken token)
+	static ImmutableArray<MauiType> Deduplicate(ImmutableArray<MauiType> collectedValues)
+	{
+		var hash = new HashSet<MauiType>();
+
+		foreach (var value in collectedValues)
+		{
+			if (value == default)
+			{
+				continue;
+			}
+
+			hash.Add(value);
+		}
+
+		return [.. hash];
+	}
+
+
+	static HashSet<INamedTypeSymbol> ProcessMauiTypes(Compilation compilation, CancellationToken token)
 	{
 		var mauiAssembly = default(IAssemblySymbol);
 
@@ -73,6 +95,7 @@ public class TrimmableSG : IIncrementalGenerator
 			}
 		}
 
+		//var hash = new HashSet<INamedTypeSymbol>(SymbolEqualityComparer.Default);
 
 		var visualElementSymbol = compilation.GetTypeByMetadataName(mauiVisualElement)
 			?? throw new Exception("You aren't using Maui library!");
@@ -81,26 +104,30 @@ public class TrimmableSG : IIncrementalGenerator
 		var views = GetMauiTypesThatImplementsVisualElement(mauiAssembly, visualElementSymbol);
 
 		mauiViews.AddRange(views);
-
-		return mauiCacheObject ??= new();
+		return mauiViews;
 	}
 
-	static object? ProcessClases(GeneratorSyntaxContext context, CancellationToken token)
+	static MauiType ProcessClases(GeneratorSyntaxContext context, CancellationToken token)
 	{
-		var compilation = context.SemanticModel.Compilation;
-
-		var visualElementSymbol = compilation.GetTypeByMetadataName(mauiVisualElement)
-			?? throw new Exception("You aren't using Maui library!");
-
-		var classSymbol = (INamedTypeSymbol?)context.SemanticModel.GetDeclaredSymbol(context.Node);
-
-		if (classSymbol is null || !classSymbol.IsFromType(visualElementSymbol))
+		if (mauiViews.Count is 0)
 		{
-			return null;
+			mauiCacheObject = null;
+			var compilation = context.SemanticModel.Compilation;
+
+			_ = ProcessMauiTypes(compilation, token);
 		}
 
-		return classSymbol;
 
+		var classSymbol = (INamedTypeSymbol?)context.SemanticModel.GetDeclaredSymbol(context.Node);
+		var parent = classSymbol.IsFromType(mauiViews);
+
+		if (parent is null)
+		{
+			return default;
+		}
+
+
+		return new MauiType(parent.Name, parent.ContainingNamespace.ToDisplayString());
 	}
 
 	static IEnumerable<INamedTypeSymbol> GetMauiTypesThatImplementsVisualElement(IAssemblySymbol mauiAssemblySymbol, INamedTypeSymbol visualElementSymbol)
@@ -109,3 +136,5 @@ public class TrimmableSG : IIncrementalGenerator
 	}
 
 }
+
+readonly record struct MauiType(string ClassName, string Namespace);
