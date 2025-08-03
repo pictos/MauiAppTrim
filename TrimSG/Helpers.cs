@@ -5,6 +5,22 @@ using System.Text;
 
 namespace TrimSG;
 
+
+static partial class Test
+{
+	public static partial void TestX(this IEnumerable<string> source);
+}
+
+
+static partial class Test
+{
+	public static partial void TestX(this IEnumerable<string> source)
+	{
+
+	}
+}
+
+
 static class Helpers
 {
 	public static IEnumerable<INamedTypeSymbol> GetNamedTypeSymbols(this INamespaceSymbol namespaceSymbol)
@@ -36,7 +52,7 @@ static class Helpers
 			return null;
 
 		var current = child;
-		
+
 		while (current is not null)
 		{
 			foreach (var visitedType in visited)
@@ -44,10 +60,10 @@ static class Helpers
 				if (SymbolEqualityComparer.Default.Equals(current, visitedType))
 					return visitedType;
 			}
-			
+
 			current = current.BaseType;
 		}
-		
+
 		return null;
 	}
 
@@ -74,7 +90,7 @@ static class Helpers
 
 	public static void AddRange<T>(this HashSet<T> hash, IEnumerable<T> collection)
 	{
-		foreach( var item in collection)
+		foreach (var item in collection)
 		{
 			hash.Add(item);
 		}

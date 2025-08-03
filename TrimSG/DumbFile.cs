@@ -2,7 +2,7 @@
 
 namespace TrimSG;
 
-static class Connstants
+static class Constants
 {
 	public static readonly Dictionary<string, string> ControlToHandler = new()
 		{
@@ -28,7 +28,7 @@ static class Connstants
 			{ "Microsoft.Maui.Controls.RadioButton", "Microsoft.Maui.Handlers.RadioButtonHandler" },
 			{ "Microsoft.Maui.Controls.ScrollView", "Microsoft.Maui.Handlers.ScrollViewHandler" },
 			{ "Microsoft.Maui.Controls.SearchBar", "Microsoft.Maui.Handlers.SearchBarHandler" },
-			{ "Microsoft.Maui.Controls.Shell", "Microsoft.Maui.Handlers.ShellHandler" },
+			{ "Microsoft.Maui.Controls.Shell", "Microsoft.Maui.Controls.Handlers.ShellHandler" },
 			{ "Microsoft.Maui.Controls.Slider", "Microsoft.Maui.Handlers.SliderHandler" },
 			{ "Microsoft.Maui.Controls.StackLayout", "Microsoft.Maui.Handlers.StackLayoutHandler" },
 			{ "Microsoft.Maui.Controls.Stepper", "Microsoft.Maui.Handlers.StepperHandler" },
@@ -39,6 +39,7 @@ static class Connstants
 			{ "Microsoft.Maui.Controls.ToolbarItem", "Microsoft.Maui.Handlers.ToolbarItemHandler" },
 			{ "Microsoft.Maui.Controls.View", "Microsoft.Maui.Handlers.ViewHandler" },
 			{ "Microsoft.Maui.Controls.WebView", "Microsoft.Maui.Handlers.WebViewHandler" },
+			{ "Microsoft.Maui.Controls.ContentPage", "Microsoft.Maui.Handlers.PageHandler" },
             // Add more as needed from the reference
         };
 }

@@ -19,6 +19,7 @@ namespace MauiAppTrim
 				{
 					h.AddHandler(typeof(global::Microsoft.Maui.Controls.Label), typeof(global::Microsoft.Maui.Handlers.LabelHandler));
 					h.AddHandler<global::Microsoft.Maui.Controls.Label, global::Microsoft.Maui.Handlers.LabelHandler>();
+					h.MauiControlsHandlersRegistrar();
 				});
 
 #if DEBUG
